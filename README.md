@@ -6,7 +6,7 @@ SkillBridge helps job seekers understand their career profile, compare it with t
 
 - Next.js + TypeScript career dashboard with responsive layout.
 - FastAPI service with health check, PDF resume text extraction, and deterministic job-match analysis.
-- Optional OpenAI-powered resume profile extraction and career-plan generation.
+- Optional OpenAI-powered refinement of job-match analysis.
 - Clear separation between frontend and backend, environment examples, Dockerfiles, Docker Compose, and GitHub Actions CI.
 - Demo role data so the interface is useful before API keys or external services are configured.
 
@@ -64,7 +64,7 @@ Never commit real API keys or secrets.
 ## API
 
 - `GET /health` — service health.
-- `POST /api/resume/parse` — upload a PDF using multipart field `file`; returns extracted text and basic profile hints.
+- `POST /api/resume/parse` — upload a PDF using multipart field `file`; returns extracted text and detected skills.
 - `POST /api/match/analyze` — JSON body with `resume_text` and `job_description`; returns match score, matched skills, and missing skills.
 
 The matching endpoint has a deterministic baseline and can use OpenAI when configured. Treat generated recommendations as guidance, not hiring decisions.
