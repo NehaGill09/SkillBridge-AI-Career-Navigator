@@ -132,7 +132,7 @@ export default function Home() {
 
             <section className="panel roadmap-panel"><div className="panel-heading"><div><div className="panel-kicker">YOUR NEXT STEPS</div><h2>Learning roadmap</h2><p>Build the skills that move you forward.</p></div><button className="round-arrow" onClick={() => setActiveNav("Learning roadmap")} aria-label="Open learning roadmap"><ArrowUpRight size={17}/></button></div><div className="roadmap-list">{roadmap.map((item, index) => <div className="roadmap-item" key={item.week}><div className={`roadmap-marker ${item.done ? "complete" : ""}`}>{item.done ? <Check size={13}/> : String(index + 1).padStart(2, "0")}</div><div className="roadmap-info"><div className="roadmap-meta"><span>{item.week}</span>{item.done && <span className="done-label">COMPLETED</span>}</div><strong>{item.title}</strong><p>{item.detail}</p><div className="road-progress"><i style={{width:`${item.progress}%`}}/></div></div></div>)}</div><button className="roadmap-link" onClick={() => setActiveNav("Learning roadmap")}>See full learning plan <ArrowUpRight size={15}/></button></section>
           </div>
-          <WorkspaceTools activeNav={activeNav} resumeText={resumeText} analysis={analysis} />\n          <footer className="footer"><span>© 2026 SkillBridge</span><span>Built to help you find your next opportunity.</span></footer>
+          <WorkspaceTools activeNav={activeNav} resumeText={resumeText} analysis={analysis} jobDescription={jobDescription} />\n          <footer className="footer"><span>© 2026 SkillBridge</span><span>Built to help you find your next opportunity.</span></footer>
         </div>
       </section>
     </main>
