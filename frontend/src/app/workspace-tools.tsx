@@ -117,7 +117,7 @@ export default function WorkspaceTools({ activeNav, resumeText, analysis, jobDes
         <div className="tool-heading"><div><span className="panel-kicker">RESUME INTELLIGENCE</span><h2>Your extracted career profile</h2><p>Review facts detected in your uploaded resume. Missing details are left blank rather than guessed.</p></div><FileSearch size={22}/></div>
         <button className="primary-button tool-action" onClick={extractProfile} disabled={profileBusy || !resumeText}><Sparkles size={16}/>{profileBusy ? "Extracting profile..." : "Extract profile from uploaded resume"}</button>
         {profileError && <p className="notice" role="alert">{profileError}</p>}
-        {profile && accountUser && <button className="account-button save-button" onClick={saveProfile}>Save profile privately</button>
+        {profile && accountUser && <button className="account-button save-button" onClick={saveProfile}>Save profile privately</button>}
         {profile && <div className="profile-results">
           <div className="profile-facts"><div><span>NAME</span><strong>{profile.name || "Not detected"}</strong></div><div><span>EMAIL</span><strong>{profile.email || "Not detected"}</strong></div><div><span>PHONE</span><strong>{profile.phone || "Not detected"}</strong></div></div>
           <h3>Skills found</h3><div className="tag-row">{profile.skills.length ? profile.skills.map(skill=><span className="skill-tag" key={skill}>{skill}</span>) : <span className="muted-note">No recognized skills found.</span>}</div>
