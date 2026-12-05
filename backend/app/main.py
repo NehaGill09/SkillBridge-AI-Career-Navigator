@@ -39,15 +39,15 @@ def find_skills(text: str) -> list[str]:
     })
 
 def _clean_lines(text: str) -> list[str]:
-    return [re.sub(r"\\s+", " ", line).strip(" •-\\t") for line in text.splitlines() if line.strip()]
+    return [re.sub(r"\s+", " ", line).strip(" •-\t") for line in text.splitlines() if line.strip()]
 
 def _extract_profile(text: str) -> dict:
     lines = _clean_lines(text[:50000])
-    email_match = re.search(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}", text, re.I)
-    phone_match = re.search(r"(?:\\+?\\d[\\d ().-]{7,}\\d)", text)
+    email_match = re.search(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", text, re.I)
+    phone_match = re.search(r"(?:\+?\d[\d ().-]{7,}\d)", text)
     name = ""
     for line in lines[:8]:
-        if len(line.split()) in range(2, 5) and not re.search(r"@|https?://|resume|curriculum|\\d{3}", line, re.I):
+        if len(line.split()) in range(2, 5) and not re.search(r"@|https?://|resume|curriculum|\d{3}", line, re.I):
             if all(part.replace("-", "").replace("'", "").isalpha() for part in line.split()):
                 name = line[:100]
                 break
@@ -104,7 +104,7 @@ async def parse_resume(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="The uploaded file is empty.")
     try:
         document = fitz.open(stream=io.BytesIO(content), filetype="pdf")
-        extracted = "\\n".join(page.get_text() for page in document).strip()
+        extracted = "\n".join(page.get_text() for page in document).strip()
         document.close()
     except Exception as exc:
         raise HTTPException(status_code=400, detail="Could not read this PDF. Please check that it is a valid document.") from exc
@@ -148,7 +148,7 @@ def analyze_match(payload: MatchRequest):
     source = "rules"
     ai = _ai_json(
         "You are a careful career coach. Return JSON keys summary, matched, missing. Only use evidence in the resume and job description. Do not invent experience or guarantee hiring outcomes.",
-        f"RESUME:\\n{payload.resume_text[:16000]}\\n\\nJOB DESCRIPTION:\\n{payload.job_description[:8000]}",
+        f"RESUME:\n{payload.resume_text[:16000]}\n\nJOB DESCRIPTION:\n{payload.job_description[:8000]}",
     )
     if ai:
         matched = [str(x)[:80] for x in ai.get("matched", matched)[:30]]
@@ -166,7 +166,7 @@ def generate_roadmap(payload: RoadmapRequest):
     ai = _ai_json(
         "Create a practical learning plan. Return JSON {steps:[{skill,title,objective,practice,estimated_hours}]}. "
         "Make one step per supplied skill. Be specific, realistic and do not claim credentials.",
-        f"Target role: {payload.target_role or 'Not specified'}\\nMissing skills: {', '.join(skills)}",
+        f"Target role: {payload.target_role or 'Not specified'}\nMissing skills: {', '.join(skills)}",
     )
     steps = ai.get("steps", []) if ai and isinstance(ai.get("steps"), list) else []
     if not steps:
@@ -196,7 +196,7 @@ def interview_questions(payload: InterviewQuestionsRequest):
     ai = _ai_json(
         "Create interview practice questions as JSON {questions:[{question,category,what_to_cover}]}. "
         "Return five useful questions spanning behavioral, technical and problem-solving topics. Do not imply these are actual employer questions.",
-        f"Role: {payload.target_role or 'General'}\\nSkills: {', '.join(skills)}",
+        f"Role: {payload.target_role or 'General'}\nSkills: {', '.join(skills)}",
     )
     questions = ai.get("questions", []) if ai and isinstance(ai.get("questions"), list) else []
     if not questions:
@@ -217,7 +217,7 @@ def interview_feedback(payload: InterviewFeedbackRequest):
     ai = _ai_json(
         "Evaluate an interview practice answer constructively. Return JSON {score, strengths, improvements, suggested_structure}. "
         "Score 0-100. Be specific, supportive and never fabricate facts.",
-        f"Question: {payload.question[:1000]}\\nAnswer: {payload.answer[:5000]}",
+        f"Question: {payload.question[:1000]}\nAnswer: {payload.answer[:5000]}",
     )
     if ai:
         return InterviewFeedbackResponse(
@@ -228,7 +228,7 @@ def interview_feedback(payload: InterviewFeedbackRequest):
             source="openai",
         )
     words = len(payload.answer.split())
-    score = min(85, 35 + min(words, 150) // 3 + (15 if re.search(r"\\b(I|we)\\b", payload.answer, re.I) else 0))
+    score = min(85, 35 + min(words, 150) // 3 + (15 if re.search(r"\b(I|we)\b", payload.answer, re.I) else 0))
     return InterviewFeedbackResponse(
         score=score,
         strengths=["You provided a written response to review.", "Your answer can be strengthened with a clear example."],
