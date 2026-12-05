@@ -2,19 +2,25 @@
 
 ## Overview
 
-- **Frontend:** Next.js App Router dashboard and client-side resume/match workflow.
-- **API:** FastAPI validates uploads, extracts PDF text in memory with PyMuPDF, and computes a transparent baseline skill overlap score.
-- **Optional AI:** When `OPENAI_API_KEY` is configured, the API asks the selected model to refine matched/missing skills and provide a concise explanation. A deterministic fallback remains available if the provider call fails.
+- **Frontend:** Next.js App Router, TypeScript and responsive client-side workspace.
+- **API:** FastAPI validates PDF uploads, extracts readable text in memory with PyMuPDF, and exposes profile, matching, roadmap and interview endpoints.
+- **Optional AI:** A single guarded OpenAI JSON helper provides profile refinement, match analysis, learning-plan generation, interview questions and feedback. Every endpoint has a deterministic fallback.
+- **Optional identity and persistence:** Supabase email OTP authentication. Browser-side writes target user-owned tables protected by row-level security. Without Supabase configuration, the UI remains usable in local demo mode.
+- **Progress:** Roadmap completion is kept in browser local storage; saved generated plans can also be written to Supabase for an authenticated user.
 
-## Data flow
+## Main data flows
 
-1. A user selects a PDF in the browser.
-2. The browser posts the file as multipart form data to `POST /api/resume/parse`.
-3. The API validates type and size, extracts text in memory, and returns extracted text and detected skills.
-4. The user pastes a target job description.
-5. The browser posts both texts to `POST /api/match/analyze`.
-6. The API returns a score, matched skills, missing skills, summary, and analysis source.
+1. Browser uploads a PDF to `POST /api/resume/parse`.
+2. API validates file type and size, extracts text in memory, and returns a basic profile plus detected skills.
+3. Browser sends resume text and a job description to `POST /api/match/analyze`.
+4. User can inspect structured profile details, generate a learning plan from missing skills, and practice generated interview questions.
+5. Optional Supabase magic-link authentication enables per-user saves to `career_profiles`, `job_analyses` and `learning_plans`.
+6. RLS policies restrict rows to the authenticated owner.
 
-## Current boundaries
+## Security and operational boundaries
 
-No user accounts, database, persistent resume storage, live job-board feed, or production-grade scoring model is included yet. Resume text is sent to the configured API and, if enabled, to the configured AI provider. Add consent, retention policy, authentication, rate limits, and data deletion controls before public use.
+- The frontend uses only the Supabase public anon key; never expose the service-role key.
+- Supabase policies are in `supabase/schema.sql`. Review and apply them in the intended project before enabling cloud sync.
+- Resume text may be sent to the configured OpenAI provider when an API key is present. The AI helper falls back to deterministic results on provider errors.
+- The application does not currently include scanned-PDF OCR, live job-board ingestion, background processing, production rate limits, observability, a deployment target, or a formal privacy/retention workflow.
+- Skill overlap scores are heuristic guidance, not hiring predictions.
