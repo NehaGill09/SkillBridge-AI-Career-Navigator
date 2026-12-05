@@ -1,17 +1,22 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, CheckCircle2, Circle, FileSearch, Sparkles } from "lucide-react";\nimport AccountPanel from "./account-panel";\nimport { getSupabaseBrowserClient } from "./lib/supabase";
+import { ArrowRight, CheckCircle2, Circle, FileSearch, Sparkles } from "lucide-react";
+import AccountPanel from "./account-panel";
+import { getSupabaseBrowserClient } from "./lib/supabase";
 
 type Analysis = { score: number; matched: string[]; missing: string[]; summary?: string; source?: string };
 type Profile = { name?: string | null; email?: string | null; phone?: string | null; headline?: string; summary?: string | string[]; skills: string[]; education: string[]; experience: string[]; ai_refined?: boolean; extraction_note?: string };
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-export default function WorkspaceTools({ activeNav, resumeText, analysis }: {
-  activeNav: string; resumeText: string; analysis: Analysis | null;
+export default function WorkspaceTools({ activeNav, resumeText, analysis, jobDescription }: {
+  activeNav: string; resumeText: string; analysis: Analysis | null; jobDescription: string;
 }) {
-  const [accountUser, setAccountUser] = useState<{id:string;email:string|null}|null>(null);\n  const supabase = getSupabaseBrowserClient();\n  const [saveMessage, setSaveMessage] = useState("");\n  const [profile, setProfile] = useState<Profile | null>(null);
+  const [accountUser, setAccountUser] = useState<{id:string;email:string|null}|null>(null);
+  const supabase = getSupabaseBrowserClient();
+  const [saveMessage, setSaveMessage] = useState("");
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [profileBusy, setProfileBusy] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [steps, setSteps] = useState<Array<{id:string;skill:string;title:string;objective:string;practice:string;estimated_hours:number}>>([]);
@@ -60,7 +65,11 @@ export default function WorkspaceTools({ activeNav, resumeText, analysis }: {
       const response = await fetch(`${API}/api/roadmap/generate`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({target_role:targetRole,missing_skills:roadmapSkills}) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Could not generate roadmap.");
-      setSteps(data.steps || []);\n      if (accountUser && supabase) {\n        const saved = await supabase.from("learning_plans").insert({user_id:accountUser.id,target_role:targetRole,steps:data.steps || [],completed_ids:[]});\n        setSaveMessage(saved.error ? `Cloud save failed: ${saved.error.message}` : "Learning plan saved to your private account.");\n      }
+      setSteps(data.steps || []);
+      if (accountUser && supabase) {
+        const saved = await supabase.from("learning_plans").insert({user_id:accountUser.id,target_role:targetRole,steps:data.steps || [],completed_ids:[]});
+        setSaveMessage(saved.error ? `Cloud save failed: ${saved.error.message}` : "Learning plan saved to your private account.");
+      }
     } catch (error) { setRoadmapError(error instanceof Error ? error.message : "Could not reach the API."); }
     finally { setRoadmapBusy(false); }
   }
@@ -76,7 +85,19 @@ export default function WorkspaceTools({ activeNav, resumeText, analysis }: {
     finally { setQuestionBusy(false); }
   }
 
-  async function saveProfile() {\n    if (!accountUser || !supabase || !profile) return;\n    const { error } = await supabase.from("career_profiles").upsert({user_id:accountUser.id,profile,updated_at:new Date().toISOString()});\n    setSaveMessage(error ? `Profile save failed: ${error.message}` : "Profile saved to your private account.");\n  }\n\n  async function saveJobAnalysis() {\n    if (!accountUser || !supabase || !analysis) return;\n    const { error } = await supabase.from("job_analyses").insert({user_id:accountUser.id,target_role:targetRole,job_description:jobDescription,analysis});\n    setSaveMessage(error ? `Analysis save failed: ${error.message}` : "Job analysis saved to your private account.");\n  }\n\n  async function reviewAnswer() {
+  async function saveProfile() {
+    if (!accountUser || !supabase || !profile) return;
+    const { error } = await supabase.from("career_profiles").upsert({user_id:accountUser.id,profile,updated_at:new Date().toISOString()});
+    setSaveMessage(error ? `Profile save failed: ${error.message}` : "Profile saved to your private account.");
+  }
+
+  async function saveJobAnalysis() {
+    if (!accountUser || !supabase || !analysis) return;
+    const { error } = await supabase.from("job_analyses").insert({user_id:accountUser.id,target_role:targetRole,job_description:jobDescription,analysis});
+    setSaveMessage(error ? `Analysis save failed: ${error.message}` : "Job analysis saved to your private account.");
+  }
+
+  async function reviewAnswer() {
     if (!questions[selectedQuestion]) return;
     setFeedbackBusy(true); setFeedbackError(""); setFeedback(null);
     try {
@@ -88,14 +109,18 @@ export default function WorkspaceTools({ activeNav, resumeText, analysis }: {
     finally { setFeedbackBusy(false); }
   }
 
-  if (activeNav === "Overview") return null;
-
   return (
     <section className="workspace-tools">
+      <AccountPanel onUserChange={setAccountUser} />
+      {saveMessage && <p className="notice" role="status">{saveMessage}</p>}
+      <AccountPanel onUserChange={setAccountUser} />
+      {saveMessage && <p className="notice" role="status">{saveMessage}</p>}
       {activeNav === "Resume analysis" && <div className="tool-panel">
         <div className="tool-heading"><div><span className="panel-kicker">RESUME INTELLIGENCE</span><h2>Your extracted career profile</h2><p>Review facts detected in your uploaded resume. Missing details are left blank rather than guessed.</p></div><FileSearch size={22}/></div>
         <button className="primary-button tool-action" onClick={extractProfile} disabled={profileBusy || !resumeText}><Sparkles size={16}/>{profileBusy ? "Extracting profile..." : "Extract profile from uploaded resume"}</button>
-        {profileError && <p className="notice" role="alert">{profileError}</p>}\n        {profile && accountUser && <button className="account-button save-button" onClick={saveProfile}>Save profile privately</button>}
+        {profileError && <p className="notice" role="alert">{profileError}</p>}
+        {profile && accountUser && <button className="account-button save-button" onClick={saveProfile}>Save profile privately</button>}
+        {profile && accountUser && <button className="account-button save-button" onClick={saveProfile}>Save profile privately</button>}
         {profile && <div className="profile-results">
           <div className="profile-facts"><div><span>NAME</span><strong>{profile.name || "Not detected"}</strong></div><div><span>EMAIL</span><strong>{profile.email || "Not detected"}</strong></div><div><span>PHONE</span><strong>{profile.phone || "Not detected"}</strong></div></div>
           <h3>Skills found</h3><div className="tag-row">{profile.skills.length ? profile.skills.map(skill=><span className="skill-tag" key={skill}>{skill}</span>) : <span className="muted-note">No recognized skills found.</span>}</div>
@@ -107,7 +132,7 @@ export default function WorkspaceTools({ activeNav, resumeText, analysis }: {
 
       {activeNav === "Job matches" && <div className="tool-panel">
         <div className="tool-heading"><div><span className="panel-kicker">ROLE COMPATIBILITY</span><h2>Job match breakdown</h2><p>Use evidence from your resume to understand alignment with a target role.</p></div></div>
-        {analysis ? <><div className="match-score-large">{analysis.score}<span>%</span><small>skills overlap estimate</small></div><p>{analysis.summary || "This is a skills-overlap estimate, not a prediction of hiring success."}</p><div className="profile-columns"><div><h3>Matched skills</h3><div className="tag-row">{analysis.matched.map(x=><span className="skill-tag" key={x}>{x}</span>)}</div></div><div><h3>Skills to develop</h3><div className="tag-row">{analysis.missing.map(x=><span className="skill-tag missing-tag" key={x}>{x}</span>)}</div></div></div><button className="account-button save-button" onClick={saveJobAnalysis} disabled={!accountUser}>Save analysis privately</button><p className="muted-note">Analysis method: {analysis.source === "openai" ? "AI-assisted review" : "deterministic vocabulary matching"}. Job fit depends on more than keyword overlap.</p></> : <div className="empty-state"><TargetIcon/><strong>No personal match analysis yet</strong><p>Return to Overview, upload your resume and paste a job description to calculate your skill overlap.</p></div>}
+        {analysis ? <><div className="match-score-large">{analysis.score}<span>%</span><small>skills overlap estimate</small></div><p>{analysis.summary || "This is a skills-overlap estimate, not a prediction of hiring success."}</p><div className="profile-columns"><div><h3>Matched skills</h3><div className="tag-row">{analysis.matched.map(x=><span className="skill-tag" key={x}>{x}</span>)}</div></div><div><h3>Skills to develop</h3><div className="tag-row">{analysis.missing.map(x=><span className="skill-tag missing-tag" key={x}>{x}</span>)}</div></div></div><button className="account-button save-button" onClick={saveJobAnalysis} disabled={!accountUser}>Save analysis privately</button><button className="account-button save-button" onClick={saveJobAnalysis} disabled={!accountUser}>Save analysis privately</button><p className="muted-note">Analysis method: {analysis.source === "openai" ? "AI-assisted review" : "deterministic vocabulary matching"}. Job fit depends on more than keyword overlap.</p></> : <div className="empty-state"><TargetIcon/><strong>No personal match analysis yet</strong><p>Return to Overview, upload your resume and paste a job description to calculate your skill overlap.</p></div>}
       </div>}
 
       {activeNav === "Learning roadmap" && <div className="tool-panel">
@@ -115,7 +140,8 @@ export default function WorkspaceTools({ activeNav, resumeText, analysis }: {
         <label className="field-label" htmlFor="target-role">TARGET ROLE</label><input id="target-role" className="tool-input" value={targetRole} onChange={e=>setTargetRole(e.target.value)} placeholder="e.g. Frontend Developer"/>
         <p className="muted-note">Skills used: {roadmapSkills.join(", ")}</p>
         <button className="primary-button tool-action" onClick={generateRoadmap} disabled={roadmapBusy || !targetRole.trim()}>{roadmapBusy ? "Building your plan..." : "Generate learning roadmap"} <ArrowRight size={16}/></button>
-        {roadmapError && <p className="notice" role="alert">{roadmapError}</p>}\n        {steps.length > 0 && accountUser && <p className="muted-note">This generated plan was saved to your private account.</p>}
+        {roadmapError && <p className="notice" role="alert">{roadmapError}</p>}
+        {steps.length > 0 && accountUser && <p className="muted-note">This generated plan was saved to your private account.</p>}
         {steps.length > 0 && <div className="generated-roadmap">{steps.map(step=><article className="generated-step" key={step.id}><button className="step-check" onClick={()=>setDone(current=>current.includes(step.id)?current.filter(x=>x!==step.id):[...current,step.id])} aria-label={done.includes(step.id)?"Mark incomplete":"Mark complete"}>{done.includes(step.id)?<CheckCircle2/>:<Circle/>}</button><div><div className="roadmap-meta"><span>{step.skill.toUpperCase()}</span><span>{step.estimated_hours} EST. HOURS</span></div><h3>{step.title}</h3><p>{step.objective}</p><strong>Practice task</strong><p>{step.practice}</p></div></article>)}</div>}
       </div>}
 
