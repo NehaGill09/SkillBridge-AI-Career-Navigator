@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import WorkspaceTools from "./workspace-tools";
 import {
   ArrowUpRight, Bell, BriefcaseBusiness, Check, ChevronDown, CircleHelp,
   Compass, FileText, GraduationCap, LayoutDashboard, Menu, MessageSquareText,
